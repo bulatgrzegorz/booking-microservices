@@ -44,7 +44,7 @@ public static class InfrastructureExtensions
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddControllers();
         builder.AddCustomDbContext<IdentityContext>(nameof(Identity));
-        builder.Services.AddScoped<IDataSeeder, IdentityDataSeeder>();
+        builder.Services.AddScoped<IdentityDataSeeder>();
         builder.Services.AddAspnetOpenApi();
         builder.Services.AddCustomVersioning();
         builder.Services.AddCustomMediatR();
@@ -53,6 +53,7 @@ public static class InfrastructureExtensions
         builder.Services.AddCustomMapster(typeof(IdentityRoot).Assembly);
 
         builder.AddCustomWolverine(env, TransportType.RabbitMq, nameof(Identity), typeof(IdentityRoot).Assembly);
+        builder.Services.AddHostedService<IdentitySeedService>(); // after Wolverine, so it starts after Wolverine
 
         builder.AddCustomIdentityServer();
 
