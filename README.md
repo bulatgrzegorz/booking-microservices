@@ -282,6 +282,19 @@ To `test` all microservices, run this command in the `root` of the project:
 dotnet test
 ```
 
+> ### Functional Tests
+
+The functional tests start the system `aspire run` starts: Identity, Flight, Passenger and Booking for real, with PostgreSQL, MongoDB, EventStoreDB and RabbitMQ in containers that are fresh on every run. Each test is one distributed trace across the services, at `http://localhost:18888`. They need the .NET 11 SDK and Docker or Podman, and live in their own solution (`booking-microservices.FunctionalTests.slnx`), because they run on Microsoft.Testing.Platform and the other test projects on VSTest:
+
+```bash
+dotnet run --project src/Services/Booking/tests/FunctionalTest/Functional.Test.csproj
+# Booking inside the test process (breakpoints), or every service from its published image
+TESTS_API_HOST=InProcess dotnet run --project src/Services/Booking/tests/FunctionalTest/Functional.Test.csproj
+TESTS_API_HOST=Container dotnet run --project src/Services/Booking/tests/FunctionalTest/Functional.Test.csproj
+```
+
+`aspire run -- --ApiContainer true` runs every service from its image too. With only the .NET 11 runtime installed, set `DOTNET_ROLL_FORWARD=Major` to run the .NET 10 services as processes.
+
 > ### Documentation Apis
 
 Each microservice provides `API documentation` and navigate to `/swagger` for `Swagger OpenAPI` or `/scalar/v1` for `Scalar OpenAPI` to visit list of endpoints.
