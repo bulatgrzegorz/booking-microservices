@@ -27,7 +27,9 @@ public record CreateBooking(Guid PassengerId, Guid FlightId, string Description)
 
 public record CreateBookingResult(ulong Id);
 
-public record BookingCreatedDomainEvent(Guid Id, PassengerInfo PassengerInfo, Trip Trip) : Entity<Guid>, IDomainEvent;
+// No Id parameter: Entity<Guid> already has an Id property, so a positional Id never set it (CS8907), and every booking
+// was created with Guid.Empty: one event stream for all of them, where only the first append succeeds.
+public record BookingCreatedDomainEvent(PassengerInfo PassengerInfo, Trip Trip) : Entity<Guid>, IDomainEvent;
 
 public record CreateBookingRequestDto(Guid PassengerId, Guid FlightId, string Description);
 
