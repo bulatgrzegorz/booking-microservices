@@ -1,5 +1,6 @@
 using Griffin.HealthCheck;
 using Griffin.OpenTelemetryCollector;
+using Griffin.Wolverine;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -7,6 +8,7 @@ using OpenTelemetry;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Wolverine;
 
 namespace ServiceDefaults;
 
@@ -17,6 +19,7 @@ public static class Extensions
         builder.Services.AddCustomHealthCheck();
         builder.AddCustomObservability();
         builder.AddAspireOtlpExporter();
+        builder.KeepInternalCommandsLocal();
         builder.Services.AddServiceDiscovery();
 
         builder.Services.ConfigureHttpClientDefaults(http =>
@@ -49,6 +52,17 @@ public static class Extensions
         });
 
         return app;
+    }
+
+    // Each service sends its internal commands (the steps that copy its writes into its Mongo read model) as Griffin's one
+    // DurableInternalCommand type. Wolverine's conventional RabbitMQ routing also sent every one of them to a queue that all
+    // four services consume: another service picked it up and failed on it, or the owner ran it a second time (Passenger
+    // then stored a passenger twice and could no longer read it). An explicit route takes the type out of the
+    // conventions: each service's own durable local queue, under the name the conventions gave it.
+    private static void KeepInternalCommandsLocal(this WebApplicationBuilder builder)
+    {
+        builder.Services.ConfigureWolverine(options =>
+            options.PublishMessage<DurableInternalCommand>().ToLocalQueue("griffin.wolverine.durableinternalcommand"));
     }
 
     // Aspire and the functional tests say where telemetry goes through OTEL_* (endpoint, protocol, service name). Griffin's
