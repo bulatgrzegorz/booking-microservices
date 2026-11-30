@@ -1,5 +1,6 @@
 using Griffin.Core;
 using Griffin.EFCore;
+using Griffin.Jwt;
 using Griffin.Mapster;
 using Griffin.Wolverine;
 using Griffin.OpenApi;
@@ -44,7 +45,7 @@ public static class InfrastructureExtensions
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddControllers();
         builder.AddCustomDbContext<IdentityContext>(nameof(Identity));
-        builder.Services.AddScoped<IDataSeeder, IdentityDataSeeder>();
+        builder.Services.AddScoped<IdentityDataSeeder>();
         builder.Services.AddAspnetOpenApi();
         builder.Services.AddCustomVersioning();
         builder.Services.AddCustomMediatR();
@@ -53,8 +54,14 @@ public static class InfrastructureExtensions
         builder.Services.AddCustomMapster(typeof(IdentityRoot).Assembly);
 
         builder.AddCustomWolverine(env, TransportType.RabbitMq, nameof(Identity), typeof(IdentityRoot).Assembly);
+        builder.Services.AddHostedService<IdentitySeedService>(); // after Wolverine, so it starts after Wolverine
 
         builder.AddCustomIdentityServer();
+
+        // Identity's own API (register-user) takes the bearer tokens it issues. Without this its only scheme was ASP.NET
+        // Identity's cookie, which no endpoint issues, so every call answered 401. After AddIdentity: its cookie stays the
+        // default scheme; the ApiScope policy asks for the bearer one.
+        builder.Services.AddJwt();
 
         builder.Services.Configure<ForwardedHeadersOptions>(options =>
         {
