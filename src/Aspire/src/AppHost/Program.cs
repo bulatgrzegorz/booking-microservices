@@ -318,7 +318,15 @@ var containers = builder.Configuration.GetValue<bool>("ApiContainer");
 
 // Every service gets its peers' addresses from their Aspire endpoints, not from the fixed localhost ports in its
 // appsettings: the functional tests give every project a random port.
-var identity = Service("identity-service", "Identity", 6005, service => service.WithReference(identityDb), identityDb);
+var identity = Service(
+    "identity-service",
+    "Identity",
+    6005,
+    service => service
+        .WithReference(identityDb)
+        // Identity validates its own tokens too (register-user), against its own address.
+        .WithEnvironment("Jwt__Authority", new EndpointReference((IResourceWithEndpoints)service.Resource, "http")),
+    identityDb);
 
 // Identity issues the tokens; every service that validates them fetches its signing keys here. The issuer stays the fixed
 // AuthOptions:IssuerUri, so a token reads the same from every address.

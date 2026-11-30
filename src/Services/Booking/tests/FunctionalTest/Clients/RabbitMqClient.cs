@@ -59,22 +59,6 @@ public sealed class RabbitMqClient : IAsyncDisposable
         return default;
     }
 
-    // As a peer would publish it: Wolverine reads the message type from the AMQP type property and the trace from
-    // parent-id, so the consumer's spans join the test's trace.
-    public async Task PublishAsync<T>(T message)
-    {
-        var exchange = typeof(T).FullName!;
-        await _channel.ExchangeDeclareAsync(exchange, ExchangeType.Fanout, durable: true);
-        var properties = new BasicProperties
-        {
-            MessageId = Guid.NewGuid().ToString(),
-            Type = exchange,
-            ContentType = "application/json",
-            Headers = new Dictionary<string, object?> { ["parent-id"] = Activity.Current?.Id },
-        };
-        await _channel.BasicPublishAsync(exchange, string.Empty, mandatory: false, properties, JsonSerializer.SerializeToUtf8Bytes(message));
-    }
-
     public async ValueTask DisposeAsync()
     {
         await _channel.DisposeAsync();

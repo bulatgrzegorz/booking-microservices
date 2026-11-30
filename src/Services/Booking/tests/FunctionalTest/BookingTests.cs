@@ -45,16 +45,11 @@ public class BookingTests
         await Assert.That(message!.Id).IsNotEqualTo(Guid.Empty);
     }
 
-    // Identity announces every new user (UserCreated) and Passenger turns it into a passenger. Identity's register-user
-    // answers 401 to every token (UserRegistrationTests), so the test plays Identity's part on the broker.
+    // A user registered in Identity, which announces it (UserCreated); Passenger turns it into a passenger with the
+    // user's id.
     private async Task<Guid> ArrangePassengerAsync(string token)
     {
-        var passengerId = Guid.NewGuid();
-        await using (var rabbitMq = await App.RabbitMqClientAsync())
-        {
-            await rabbitMq.PublishAsync(new UserCreated(passengerId, "Test Passenger", TestData.ShortKey()));
-        }
-
+        var passengerId = await TestData.IdOf(App.IdentityClient(token).RegisterUser(IdGenerator.GetStringId(), TestData.ShortKey()));
         await Poll.UntilAsync(
             () => App.PassengerClient(token).GetPassenger(passengerId),
             (status, _) => status == HttpStatusCode.OK,
